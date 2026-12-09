@@ -52,7 +52,7 @@ Pico 2 W 自己發 Wi-Fi（AP 模式）、自己當網站。手機連上 `PicoAP
 | `03_radar.py` | 倒車雷達：OLED 顯示距離和長條，越近嗶得越快 | 3 |
 | `04_hello_web.py` | Pico 發 Wi-Fi，用 socket 回第一個網頁 | 4 |
 | `05_api.py` | `/api` 回 JSON：組號、學號、距離、有沒有人 | 5 |
-| `06_dashboard.py` | 即時儀表板：網頁每秒 fetch `/api`，統計最近 20 次連線品質 | 6、9 |
+| `06_dashboard.py` | 即時儀表板：網頁每秒 fetch `/api`，統計最近 20 次連線品質 | 6 |
 | `07_remote.py` | 手機遙控器：`/beep` 嗶一聲、`/msg?t=…` OLED 寫字 | 7 |
 | `08_guard.py` | 警戒站：`/arm?on=1`、`/arm?on=0`、`/reset`；有人走過或比 15 cm 近就叫 | 8 |
 

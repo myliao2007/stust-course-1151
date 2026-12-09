@@ -11,7 +11,7 @@ wlan.active(False)                        # 驅動裝好就不用上網了，手
 
 import sense
 found = [hex(a) for a in sense.i2c.scan()]
-print("I2C 掃描：", found)                # 要看到 0x3c（OLED）；11/26 的 BH1750 還在就會多一個 0x23
+print("I2C 掃描：", found)                # 要看到 0x3c（OLED）
 sense.show(["WSN  G%02d" % web_cfg.GROUP,
             "",
             myid.STUDENT,

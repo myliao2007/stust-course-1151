@@ -6,7 +6,7 @@ trig = Pin(12, Pin.OUT, value=0)      # HC-SR04 Trig → GP12（j16）
 echo = Pin(13, Pin.IN)                # HC-SR04 Echo → GP13（j17）
 pir = Pin(14, Pin.IN)                 # HC-SR501 OUT → GP14（j19）
 buzzer = Pin(11, Pin.OUT, value=0)    # 蜂鳴器 I/O → GP11（j15），一開始先關
-i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400000)   # OLED 和 BH1750 共用 GP4、GP5
+i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=400000)   # OLED 接 GP4（SDA）、GP5（SCL）
 
 
 def distance_cm():

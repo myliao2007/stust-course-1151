@@ -1,11 +1,11 @@
-# node.py：今天三個新感測器的小工具（土壤溼度、BMP280 氣壓、MPU-6050 六軸），腳位和「零件認識」那份一樣
+# node.py：今天三個感測器的小工具（土壤溼度、BMP280 氣壓、MPU-6050 六軸），腳位和「零件認識」那份一樣
 from machine import Pin, I2C, ADC
 import time, math, struct
-import nrf_cfg
+import mpu_cfg
 
 i2c = I2C(0, sda=Pin(4), scl=Pin(5), freq=100000)   # BMP280、MPU-6050 都接 GP4（SDA）、GP5（SCL）
 soil_adc = ADC(26)                                   # 土壤溼度 AOUT → GP26（ADC0）
-led = Pin("LED", Pin.OUT, value=0)                   # 板子上的小 LED：送一筆就閃一下
+led = Pin("LED", Pin.OUT, value=0)                   # 板子上的小 LED：計步、警報用
 
 
 # ---------------------------------------------------------------- 土壤溼度
@@ -19,8 +19,8 @@ def soil_raw():
 
 
 def soil_pct(raw):
-    # 讀值換成溼度 %：DRY（空氣）是 0 %，WET（水裡）是 100 %
-    dry, wet = nrf_cfg.DRY, nrf_cfg.WET
+    # 讀值換成溼度 %：DRY（空氣）是 0 %，WET（手握住）是 100 %
+    dry, wet = mpu_cfg.DRY, mpu_cfg.WET
     pct = (dry - raw) * 100 / (dry - wet)
     return max(0, min(100, round(pct)))
 
@@ -97,21 +97,50 @@ def height(p, p0):
 
 # ---------------------------------------------------------------- MPU-6050 六軸
 MPU = 0x68
+GB = [0.0, 0.0, 0.0]     # 陀螺儀的偏差（gyro_cal 量出來）
 
 
 def mpu_wake():
-    # 一通電是睡著的：寫 0 到 0x6B 叫醒；0x1A 寫 3 開低通濾波，數字比較不會亂跳
+    # 一通電是睡著的：寫 0 到 0x6B 叫醒，再設定濾波和量程
     i2c.writeto_mem(MPU, 0x6B, b"\x00")
-    i2c.writeto_mem(MPU, 0x1A, b"\x03")
+    i2c.writeto_mem(MPU, 0x1A, b"\x03")        # 低通濾波：數字比較不會亂跳
+    i2c.writeto_mem(MPU, 0x1B, b"\x00")        # 陀螺儀 ±250 °/s：131 = 1 °/s
+    i2c.writeto_mem(MPU, 0x1C, b"\x10")        # 加速度 ±8 g：4096 = 1 g
     time.sleep_ms(50)
-    return i2c.readfrom_mem(MPU, 0x75, 1)[0]        # WHO_AM_I：正版是 0x68
+    return i2c.readfrom_mem(MPU, 0x75, 1)[0]    # WHO_AM_I：正版是 0x68
 
 
 def accel():
-    # 三軸加速度，單位 g（預設量程 ±2 g：16384 = 1 g）
+    # 三軸加速度，單位 g（量程 ±8 g：4096 = 1 g，跌倒撞擊也量得到）
     raw = i2c.readfrom_mem(MPU, 0x3B, 6)          # 從 0x3B 開始連讀 6 個位元組
     ax, ay, az = struct.unpack(">3h", raw)       # 每 2 個位元組一個軸
-    return ax / 16384, ay / 16384, az / 16384
+    return ax / 4096, ay / 4096, az / 4096
+
+
+def gyro_raw():
+    # 三軸角速度，單位 °/s（每秒轉幾度），還沒扣掉偏差
+    raw = i2c.readfrom_mem(MPU, 0x43, 6)          # 陀螺儀從 0x43 開始
+    gx, gy, gz = struct.unpack(">3h", raw)
+    return gx / 131, gy / 131, gz / 131
+
+
+def gyro_cal(n=200):
+    # 放著不動量 n 次取平均：靜止時讀到的就是偏差
+    sx = sy = sz = 0
+    for i in range(n):
+        gx, gy, gz = gyro_raw()
+        sx += gx
+        sy += gy
+        sz += gz
+        time.sleep_ms(10)
+    GB[0], GB[1], GB[2] = sx / n, sy / n, sz / n
+    return GB
+
+
+def gyro():
+    # 扣掉偏差的角速度：不動的時候應該很接近 0
+    gx, gy, gz = gyro_raw()
+    return gx - GB[0], gy - GB[1], gz - GB[2]
 
 
 def tilt(ax, ay, az):
@@ -122,9 +151,14 @@ def tilt(ax, ay, az):
     return round(pitch), round(roll)
 
 
+def mag(ax, ay, az):
+    # 三軸合起來的大小（g）：靜止 1 g、在掉接近 0、撞到會很大
+    return math.sqrt(ax * ax + ay * ay + az * az)
+
+
 def shake(ax, ay, az):
-    # 震動有多大：三軸合起來的大小減掉 1 g（靜止時只有重力，約等於 0）
-    return abs(math.sqrt(ax * ax + ay * ay + az * az) - 1)
+    # 震動有多大：合起來的大小減掉 1 g（靜止時約等於 0）
+    return abs(mag(ax, ay, az) - 1)
 
 
 def blink(ms=30):

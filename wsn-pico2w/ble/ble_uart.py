@@ -10,7 +10,7 @@ _IRQ_GATTS_WRITE = const(3)           # 手機寫了東西過來
 _IRQ_SCAN_RESULT = const(5)           # 掃描：聽到一個廣播
 _IRQ_SCAN_DONE = const(6)             # 掃描：時間到了
 
-# Nordic UART Service（NUS）：nRF Connect 認得這組號碼，會顯示 UART RX／TX Characteristic
+# Nordic UART Service（NUS）：nRF Connect 有時寫出 UART RX／TX 的名字，有時只顯示號碼：6E400002＝RX、6E400003＝TX
 UART_UUID = bluetooth.UUID("6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
 RX_UUID = bluetooth.UUID("6E400002-B5A3-F393-E0A9-E50E24DCCA9E")    # RX：手機 → Pico（手機寫）
 TX_UUID = bluetooth.UUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E")    # TX：Pico → 手機（Pico 通知）
@@ -80,7 +80,10 @@ def _irq(event, data):
     elif event == _IRQ_CENTRAL_DISCONNECT:
         conn = None
         print("[手機斷線了，重新廣播]")
-        advertise()
+        try:
+            advertise()
+        except OSError:
+            pass                      # 程式被停掉時藍牙已經關了，就不用再廣播
     elif event == _IRQ_GATTS_WRITE:
         msg = ble.gatts_read(rx).decode().strip()
         if msg:

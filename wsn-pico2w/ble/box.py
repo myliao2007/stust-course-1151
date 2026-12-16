@@ -1,5 +1,5 @@
-# box.py：寶箱（第二片 Pico）：一直廣播 Box-Gxx；另存到第二片 Pico 時檔名改成 main.py，插上 USB 就自己開始
 GROUP = 99                       # ← 第 1 行：改成你們的組號（跟 ble_cfg.py 一樣）
+# box.py：寶箱（第二片 Pico）：一直廣播 Box-Gxx；另存到第二片 Pico 時檔名改成 main.py，插上 USB 就自己開始
 import bluetooth, time
 from machine import Pin
 

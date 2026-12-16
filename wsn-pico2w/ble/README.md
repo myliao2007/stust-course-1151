@@ -32,3 +32,4 @@
 RGB LED（共陰）：R、G、B 接 GP6、GP7、GP8，− 接 GND。有源蜂鳴器：VCC 接 3V3、I/O 接 GP11、GND 接 GND。
 
 手機 App：nRF Connect for Mobile（iPhone、Android 都有，免費）。iPhone 版按 Connect 以後先停在第 1 個分頁，要點上面第 2 個分頁 ☰ 才看得到服務；寫字選 UTF-8。
+- 接線圖：[wiring_ble_830.png](wiring_ble_830.png)
